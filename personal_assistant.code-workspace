@@ -1,0 +1,13 @@
+{
+  "folders": [
+    {
+      "name": "personal_assistant",
+      "path": "."
+    }
+  ],
+  "settings": {
+    "files.exclude": {
+      "**/.git": true
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "name": "Personal Assistant",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu",
+  "workspaceFolder": "/workspaces/personal_assistant",
+  "mounts": [
+    "source=${localWorkspaceFolder}/../personal_data,target=/workspaces/personal_data,type=bind,consistency=cached"
+  ],
+  "customizations": {
+    "vscode": {
+      "settings": {
+        "files.exclude": {
+          "**/.git": true
+        }
+      }
+    }
+  }
+}
