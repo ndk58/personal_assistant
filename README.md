@@ -1,1 +1,57 @@
-# personal_assistant
+# Personal Assistant
+
+A VS Code workspace template for using GitHub Copilot on personal tasks while
+keeping private data separate from the assistant's source repository.
+
+## Workspace structure
+
+The repository and personal data are kept in separate sibling directories:
+
+```text
+/workspaces
+├── personal_assistant/  # This repository
+└── personal_data/       # Private, task-specific data
+```
+
+The dev container binds `personal_data` into the development environment at
+`/workspaces/personal_data`. The included VS Code workspace also exposes it as
+a `personal_data` folder, making private data available without adding it to
+the assistant repository.
+
+## Getting started
+
+1. Open this repository in VS Code.
+2. Choose **Dev Containers: Reopen in Container** when prompted.
+3. Open `personal_assistant.code-workspace` to view both folders together.
+
+The expected private-data location is the sibling repository or directory
+`../personal_data`. Add task files, notes, and configuration to that directory;
+use the files in `personal_assistant` for reusable instructions, agents, skills,
+and workspace configuration.
+
+## Repository layout
+
+```text
+personal_assistant/
+├── .devcontainer/
+│   └── devcontainer.json        # Container and personal_data bind mount
+├── .github/
+│   ├── agents/                  # Custom Copilot agents
+│   └── skills/                  # Repository skills
+└── personal_assistant.code-workspace
+                                # VS Code multi-root workspace
+```
+
+## Customization
+
+- Add repository-specific agent instructions under `.github/agents/`.
+- Add reusable, task-oriented guidance under `.github/skills/`.
+- Adjust the bind mount or VS Code folders in
+  `.devcontainer/devcontainer.json` and
+  `personal_assistant.code-workspace`.
+
+## Privacy
+
+Keep secrets, credentials, and sensitive personal records out of this
+repository. Store them in `personal_data`, and verify ignore and sharing rules
+before committing or publishing workspace changes.

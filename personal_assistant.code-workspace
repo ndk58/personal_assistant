@@ -3,6 +3,10 @@
     {
       "name": "personal_assistant",
       "path": "."
+    },
+    {
+      "name": "personal_data",
+      "path": "../personal_data"
     }
   ],
   "settings": {
