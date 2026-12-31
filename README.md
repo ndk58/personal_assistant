@@ -50,6 +50,15 @@ personal_assistant/
   `.devcontainer/devcontainer.json` and
   `personal_assistant.code-workspace`.
 
+## Included skills
+
+- **Base** — repository-wide coding guidance and public-repository privacy rules.
+- **Markdown to PDF** — converts Markdown documents to PDF with Pandoc or
+  WeasyPrint.
+- **Application tracker** — provides guarded workflow instructions for updating
+  a private application tracker stored under `personal_data`. The tracker itself
+  is not stored in this public repository.
+
 ## Privacy
 
 Keep secrets, credentials, and sensitive personal records out of this
