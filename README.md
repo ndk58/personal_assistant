@@ -58,6 +58,8 @@ personal_assistant/
 - **Application tracker** — provides guarded workflow instructions for updating
   a private application tracker stored under `personal_data`. The tracker itself
   is not stored in this public repository.
+- **Company research** — uses public employer research guidance and reads
+  candidate-specific private data only from `personal_data/work/personal`.
 
 ## Privacy
 

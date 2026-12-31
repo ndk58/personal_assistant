@@ -11,7 +11,7 @@ Use this skill for all changes to the job application source of truth.
 
 The tracker is:
 
-- `/workspaces/personal_data/work/applications/Application_Tracker.md`
+- `/workspaces/personal_data/work/personal/applications/Application_Tracker.md`
 
 Treat this file as authoritative. A job recommendation, lead, draft, or application
 page does not prove submission. Spontaneous career outreach is not a formal vacancy
