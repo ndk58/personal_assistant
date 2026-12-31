@@ -1,6 +1,6 @@
 ---
 name: company-research
-description: Research a potential employer for Paolo before or after a job application or interview. Use when given a job vacancy, employer name, application tracker entry, company website, recruiter invitation, or a request to investigate a company's business, financial health, culture, career prospects, salary, hiring conditions, or suitability as an employer. Produce a candid, source-backed briefing with practical next steps.
+description: Research a potential employer for the user before or after a job application or interview. Use when given a job vacancy, employer name, application tracker entry, company website, recruiter invitation, or a request to investigate a company's business, financial health, culture, career prospects, salary, hiring conditions, or suitability as an employer. Produce a candid, source-backed briefing with practical next steps.
 ---
 
 # Company research for job applications
@@ -17,7 +17,7 @@ Accept a vacancy URL, pasted description, employer name, recruiter message, or a
 
 If only the company is known, research it anyway; mark role-specific conclusions as unavailable. Ask one focused question only if the employer cannot be identified confidently or if two plausible legal entities would materially alter the assessment.
 
-Use the latest user-provided CV, career instructions, profile and tracker available in the agent's authorized workspace. Newer confirmed preferences supersede the baseline below. Never invent missing context or assume access to ChatGPT's project files. Use English unless Paolo requests another language.
+Use the latest user-provided CV, career instructions, profile and tracker available in the agent's authorized workspace. Newer confirmed preferences supersede the baseline below. Never invent missing context or assume access to ChatGPT's project files. Use English unless the user requests another language.
 
 ### User baseline (31 December 2026)
 
