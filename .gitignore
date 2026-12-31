@@ -1,0 +1,13 @@
+# Personal and task-specific data
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Editor and tool caches
+.vscode/
+.idea/
+__pycache__/
+*.py[cod]

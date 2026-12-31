@@ -55,3 +55,8 @@ personal_assistant/
 Keep secrets, credentials, and sensitive personal records out of this
 repository. Store them in `personal_data`, and verify ignore and sharing rules
 before committing or publishing workspace changes.
+
+This repository is public. Do not commit personal names, contact details,
+employment or application records, résumés, interview notes, salary information,
+meeting links, credentials, tokens, private keys, or other sensitive data.
+Personal and task-specific information must remain under `personal_data`.
