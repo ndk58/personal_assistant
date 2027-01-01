@@ -155,6 +155,15 @@ Include only applicable rows or mark material unknowns. Then give direct/transfe
 [S1] Publisher — title, published date/period, accessed date, direct URL.
 [S2] ...
 
+## Dot report workflow
+
+When invoked by job-fit for an incoming Dot batch, save private reports and refresh the dashboard automatically unless the user requested no writes or supplied an example. Use the sibling personal_data/work directory as WORK. Do not change application records.
+
+1. Match the verified company to its existing WORK/company folder using aliases, domain and legal identity. Reuse its exact folder name or create a safe company display name for a new folder. For an undisclosed client, cover the identified agency explicitly as an intermediary. Flag unresolved identities as pending rather than inventing a company.
+2. Read the newest prior report. Run the research procedure above, checking dated claims, current sources and all supplied positions for that employer. Retain relevant earlier role context and note material changes. If verified unchanged with no new role information, reuse the report. If research fails, preserve the prior version and report the gap.
+3. Save new or revised briefings as YYYY-MM-DD-company-slug-research.md and matching .html in that folder. Preserve older dates. Merge same-day updates without losing other roles. Include a relative link back to ../../personal/dashboard/Work%20Application%20Dashboard/index.html#companies. Render the Markdown with Pandoc standalone HTML, disabling raw HTML in Markdown, with a descriptive title and readable styling matching the existing reports. Check both files and links before replacing a same-day version.
+4. Once per batch run `python3 scripts/refresh_dashboard.py /workspaces/personal_data/work` from this skill directory. It indexes the latest dated HTML per company in the dashboard and updates companies.json. Verify each affected link opens the intended report. Report failures separately from research results.
+
 ## Modes and examples
 
 - "Research this company: [vacancy URL]" -> full briefing and role feasibility.

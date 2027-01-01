@@ -58,6 +58,10 @@ personal_assistant/
 - **Application tracker** — provides guarded workflow instructions for updating
   a private application tracker stored under `personal_data`. The tracker itself
   is not stored in this public repository.
+- **Job fit** — compares vacancies with private CV evidence and
+  the latest private search filters. It checks eligibility and scores each role
+  independently. Dot leads and reviews are logged privately unless marked
+  as examples or excluded from recording.
 - **Company research** — uses public employer research guidance and reads
   candidate-specific private data only from `personal_data/work/personal`.
 

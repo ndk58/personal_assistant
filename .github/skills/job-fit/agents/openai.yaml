@@ -1,0 +1,4 @@
+interface:
+  display_name: "Job Fit"
+  short_description: "Compare vacancies with your CV and career preferences"
+  default_prompt: "Use $job-fit to evaluate this vacancy against my CV and recommend whether to apply."
