@@ -65,7 +65,7 @@ Add a row to the `Confirmed applications` table:
 ```
 
 - Generate the next available ID with the `A` prefix.
-- Use the exact application date supplied or confirmed by the user.
+- Always fill the Applied date in the tracker and dashboard. Use the date the user supplies. If omitted, use the calendar date of the submission report in the user’s time zone and note this default in reconciliation. Update both records if corrected.
 - Use `—` for genuinely unknown values.
 - Link the direct requisition URL when known.
 - Mark inferred or unconfirmed titles explicitly, for example: `— likely`.
@@ -130,7 +130,7 @@ After any update:
 - Never add or change a row based only on an agent recommendation.
 - Never mark an application sent unless the user explicitly confirmed it.
 - Never assume a rejection from silence.
-- Never infer dates, IDs, URLs, salary, location, or employment terms.
+- Except for the application date default above, never infer dates, IDs, URLs, salary, location, or employment terms.
 - Never remove historical evidence or overwrite a previous status; append a status
   history or update the existing status with a dated note.
 - Prefer preserving ambiguity and adding an explicit "unconfirmed" or "to verify"

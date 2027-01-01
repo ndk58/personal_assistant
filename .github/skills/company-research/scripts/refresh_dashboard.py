@@ -9,6 +9,44 @@ from pathlib import Path
 from urllib.parse import quote, unquote
 
 
+def position_flags(entry, folder):
+    flags = []
+    for code, country in entry.get('positionCountries', {}).items():
+        if not re.fullmatch('[A-Z]{2}', code):
+            raise ValueError(f'Invalid country code: {code}')
+        icon = f'flags/{code}.png'
+        if (folder / icon).is_file():
+            flags.append(f'<img src="{icon}" width="24" height="16" '
+                         f'alt="{escape(country)}" title="{escape(country)}">')
+        else:
+            flags.append(f'<span title="{escape(country)}">{code}</span>')
+    if not flags:
+        label = escape(entry.get('positionRegion', 'Location unconfirmed'))
+        if label == 'Remote · EMEA' and (folder / 'flags/EU.png').is_file():
+            return (f'<span class="location"><img src="flags/EU.png" width="24" height="16" '
+                    f'alt="{label}" title="{label}"></span>')
+        return f'<span class="location">{label}</span>'
+    return '<span class="location">' + ' '.join(flags) + '</span>'
+
+
+def company_badge(entry, folder):
+    rating = entry.get('rating')
+    label = 'No verified Kununu or Glassdoor rating'
+    value = '—'
+    if rating:
+        platform = rating['platform']
+        score = rating['score']
+        if platform not in ('Kununu', 'Glassdoor') or not 1 <= score <= 5:
+            raise ValueError(f'Invalid rating for {entry["slug"]}')
+        label = (f'{platform} · {score:.1f}/5 · {rating["count"]:,} reviews · '
+                 f'{rating["scope"]} · Checked {rating["checked"]}')
+        value = (f'<img src="{platform.lower()}.png" alt="{platform}" '
+                 f'width="16" height="16">{score:.1f}')
+    return (f'<span class="company-badge">{position_flags(entry, folder)}'
+            f'<span class="rating" role="img" aria-label="{escape(label)}" '
+            f'title="{escape(label)}">{value}</span></span>')
+
+
 def refresh(work):
     folder = work / 'personal/dashboard/Work Application Dashboard'
     index = folder / 'index.html'
@@ -38,7 +76,7 @@ def refresh(work):
         url = '../../../' + quote(report.relative_to(work).as_posix())
         entry['briefingFile'] = url
         cards.append(f'<a data-company="{escape(entry["slug"])}" href="{url}">'
-                     f'<strong>{escape(entry["name"])}</strong>'
+                     f'{company_badge(entry, folder)}<strong>{escape(entry["name"])}</strong>'
                      f'<time datetime="{stamp}">{stamp:%d %b %Y}</time></a>')
     if not cards:
         raise ValueError('No company reports found')

@@ -7,6 +7,10 @@
     {
       "name": "personal_data",
       "path": "../personal_data"
+    },
+    {
+      "name": "creative_cafe",
+      "path": "../creative_cafe"
     }
   ],
   "settings": {
