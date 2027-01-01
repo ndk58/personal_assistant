@@ -27,6 +27,9 @@ def home_pages():
                 f'aria-hidden="true">{drawing}</svg></span>')
         if key == 'work':
             subtitle = 'Applications, calendar and company research'
+        elif key == 'property':
+            subtitle = 'Properties, rent and expenses'
+            pages[url] = Path(__file__).with_name('estate.html').read_text(encoding='utf-8')
         else:
             subtitle = 'Coming soon'
             pages[url] = page(title, f'''{icon}

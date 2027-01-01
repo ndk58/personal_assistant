@@ -77,4 +77,4 @@ meeting links, credentials, tokens, private keys, or other sensitive data.
 Personal and task-specific information must remain under `personal_data`.
 ## Personal assistant dashboard
 
-[Build an offline dashboard](dashboard/README.md) with a welcome menu for work applications, freelance work, real estate and appointments. Open `personal/dashboard/index.html` under your private work directory. The templates and builder live here. The generated dashboard stays in the private work directory.
+[Run the local dashboard](dashboard/README.md) with a welcome menu for work applications, freelance work, real estate and appointments. Start the **Start personal dashboard** task in VS Code and open [the local assistant](http://127.0.0.1:8765/). SQLite stores work and property records and indexes private Markdown for local retrieval. The templates and builder live here. The generated dashboard stays in the private work directory.

@@ -4,6 +4,7 @@ import re
 import argparse
 import subprocess
 from home import home_pages
+import workdb
 from tracker import read_tracker, slugify, web_url
 from datetime import date
 from html import escape
@@ -91,6 +92,7 @@ def write_changed(path, content):
 
 
 def refresh(work, render_reports=False):
+    work = work.resolve()
     folder = work / 'personal/dashboard/Work Application Dashboard'
     index = folder / 'index.html'
     catalog = folder / 'companies.json'
@@ -101,9 +103,17 @@ def refresh(work, render_reports=False):
     companies = json.loads(catalog.read_text()) if catalog.exists() else []
     config = folder / 'settings.json'
     settings = json.loads(config.read_text()) if config.exists() else {}
+    database = work.parent/'database/assistant.sqlite'
+    if database.exists():
+        with workdb.connection(work) as db:
+            if db.execute('PRAGMA user_version').fetchone()[0]<2:
+                raise ValueError('Start the dashboard server to upgrade the private database first.')
+            if workdb.state(db,'revision') is not None:
+                companies = workdb.catalog(db)
     known = {Path(unquote(c['briefingFile'])).parent.name: c
              for c in companies if c.get('briefingFile')}
     cards = []
+    reports = []
     for directory in sorted((work / 'company').glob('*/'), key=lambda p: p.name.casefold()):
         pattern = '????-??-??-*-research'
         files = sorted(set(directory.glob(pattern + '.html')) |
@@ -129,6 +139,17 @@ def refresh(work, render_reports=False):
             companies.append(entry)
         url = '../../../' + quote(report.relative_to(work).as_posix())
         entry['briefingFile'] = url
+        reports.append((entry['slug'], report, url, stamp))
+    revision = None
+    if database.exists():
+        companies, updated, data, revision = workdb.sync(work,tracker,settings,companies)
+    elif tracker.exists():
+        updated, data = read_tracker(tracker, settings, companies)
+    else:
+        updated, data = 'Tracker unavailable', dict(applications=[], outreach=[], interviews=[])
+    by_slug = {c['slug']:c for c in companies}
+    for slug, report, url, stamp in reports:
+        entry = by_slug[slug]
         cards.append(f'<div data-company="{escape(entry["slug"])}">'
                      f'{company_badge(entry, folder, report, url)}<a class="briefing" href="{url}"><strong>{escape(entry["name"])}</strong>'
                      f'<time datetime="{stamp}">{stamp:%d %b %Y}</time></a></div>')
@@ -137,10 +158,7 @@ def refresh(work, render_reports=False):
 <p id="report-result" role="status"></p>
 <div id="reports">
 ''' + '\n'.join(cards) + '\n</div>'
-    if tracker.exists():
-        updated, data = read_tracker(tracker, settings, companies)
-    else:
-        updated, data = 'Tracker unavailable', dict(applications=[], outreach=[], interviews=[])
+    data['revision'] = revision
     flags = {}
     for c in companies:
         for code, name in c.get('positionCountries', {}).items():

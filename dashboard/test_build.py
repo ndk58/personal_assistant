@@ -33,13 +33,17 @@ class DashboardTests(unittest.TestCase):
         self.assertIn('What would you like to do today?', page)
         cards = re.findall(r'<a class="tile" href="([^"]+)"', page)
         self.assertEqual(len(set(cards)), 4)
-        self.assertEqual(page.count('Coming soon'), 3)
+        self.assertEqual(page.count('Coming soon'), 2)
         self.assertIn('href="../index.html"', self.index.read_text())
         for href in cards:
             section = root / unquote(href)
             if section == self.index:
                 continue
             content = section.read_text()
+            if href == 'real-estate.html':
+                self.assertIn('Record rent', content)
+                self.assertIn('href="index.html"', content)
+                continue
             self.assertIn('Coming soon', content)
             self.assertIn('class="back" href="index.html"', content)
         for file in root.glob('*.html'):

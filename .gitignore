@@ -11,3 +11,8 @@
 .idea/
 __pycache__/
 *.py[cod]
+
+# Local dashboard dependencies and private databases
+.venv/
+*.sqlite*
+*.db

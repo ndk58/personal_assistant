@@ -13,6 +13,13 @@ For examples, tests or no-record requests, skip all writes. Never backfill examp
 
 ## Check history for every vacancy
 
+For a migrated dashboard also check the private SQLite applications and vacancies
+tables for current structured records. Keep leads separate from submissions.
+Use dashboard/README.md for local retrieval. After an authorized Dot update,
+refresh the private Markdown index with `python3 dashboard/retrieve.py index`
+from the repository root if a dashboard rebuild has not already done so.
+Respect no-write requests.
+
 Read both files in the sibling personal_data workspace before ranking or writing. If a source is missing or unreadable, flag that check as unavailable. Never overwrite an unreadable file.
 
 - work/dot/Jobs.md records discovery. Search all historical tables (permanent, watchlist and freelance), later entries and feedback. Report first seen and original score when available. A repeat is still worth checking for changed conditions.

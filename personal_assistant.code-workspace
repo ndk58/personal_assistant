@@ -17,5 +17,25 @@
     "files.exclude": {
       "**/.git": true
     }
+  },
+  "tasks": {
+    "version": "2.0.0",
+    "tasks": [
+      {
+        "label": "Start personal dashboard",
+        "type": "process",
+        "command": "${workspaceFolder:personal_assistant}/.venv/bin/python",
+        "args": [
+          "${workspaceFolder:personal_assistant}/dashboard/server.py",
+          "--data",
+          "${workspaceFolder:personal_data}"
+        ],
+        "problemMatcher": [],
+        "presentation": {
+          "reveal": "always",
+          "panel": "dedicated"
+        }
+      }
+    ]
   }
 }

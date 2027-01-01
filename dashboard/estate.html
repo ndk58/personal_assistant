@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>Real estate management</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f6f7f3;color:#193437;font:15px/1.5 system-ui,sans-serif}
+main,header{width:min(1160px,93%);margin:auto}
+header,.row,.tools{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header,.row{justify-content:space-between}
+header{padding:18px 0;border-bottom:1px solid #d5dfd9}
+a{color:#175b54;font-weight:650;text-decoration:none}
+main{padding:34px 0 64px}
+h1{font:normal clamp(34px,4vw,48px)/1.12 Georgia,serif;letter-spacing:-.04em;margin:0}
+h2{font-size:20px;letter-spacing:-.03em;margin:0}
+p{margin:6px 0;color:#516865}
+button,input,select,textarea{font:inherit;color:inherit;padding:9px 12px;border:1px solid #cbd9d5;border-radius:9px;background:white;max-width:100%}
+button{cursor:pointer;font-weight:600;font-size:14px}
+button:hover,a:hover{color:#106d61;background:#e2f1e9}
+button.primary{background:#17554f;color:white;border-color:#17554f}
+button.primary:hover{background:#0b403b}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid #398a80;outline-offset:3px}
+#filters{margin:28px 0 18px}
+#filters select{max-width:min(100%,320px)}
+#totals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+article,section{background:white;border:1px solid #dce4df;border-radius:16px;padding:20px;min-width:0}
+article b{display:block;font-size:clamp(18px,2.1vw,28px);font-variant-numeric:tabular-nums;letter-spacing:-.045em;overflow-wrap:anywhere}
+article:first-child{background:#174e49;color:white}
+article:first-child small{color:#c3efdb}
+small,#saveState{font-size:13px;color:#516865}
+section{margin-top:20px}
+.empty{text-align:center;padding:36px 8px}
+.empty p{margin:10px auto 18px;max-width:440px}
+.scroll{overflow-x:auto;margin-top:12px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px}
+th,td{text-align:left;padding:13px 10px;border-bottom:1px solid #e8efeb;white-space:nowrap}
+td:first-child,th:first-child{padding-left:0}
+th{font-size:12px;color:#526b65}
+td small{display:block;max-width:290px;white-space:normal;overflow-wrap:anywhere}
+.num{text-align:right}
+.good,.bad,.neutral{display:inline-block;font-size:13px;font-weight:600;border-radius:8px;padding:4px 8px}
+.good{background:#e3f5ec;color:#135840}
+.bad{background:#fff0d4;color:#81491a}
+.neutral{background:#edf1f5;color:#425367}
+.negative{color:#a03939}
+dialog{border:none;border-radius:18px;padding:26px;width:min(510px,94%);color:inherit;max-height:92vh}
+dialog::backdrop{background:#0c29296b}
+form{display:grid;gap:14px}
+label{display:grid;gap:5px;font-weight:600;font-size:14px}
+input,select,textarea{min-width:0;font-weight:400;font-size:16px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pair>*{min-width:0}
+.danger{color:#983535}
+#saveState{margin-top:22px;overflow-wrap:anywhere}
+[hidden]{display:none!important}
+@media(max-width:750px){#totals{grid-template-columns:1fr 1fr}section,article{padding:14px}main{padding-top:22px}.tools{gap:7px}.pair{grid-template-columns:1fr}dialog{padding:18px}#filters{margin-top:18px}}
+</style>
+</head>
+<body>
+<header><a href="index.html">← Home</a>
+<div class="tools"><button id="open">Open backup</button><input type="file" id="file" accept=".json,application/json" hidden><button id="backup">Save backup</button></div></header>
+<main>
+<div class="row"><h1>Real estate management</h1><button id="add" class="primary">+ Add property</button></div>
+<p id="notice" role="status">Connecting to your private database…</p>
+<a id="serverLink" href="http://127.0.0.1:8765/" hidden>Open local assistant →</a>
+<div class="row" id="filters">
+<div class="tools"><button id="prev" aria-label="Previous month">‹</button><input type="month" id="month" aria-label="Reporting month" required><button id="next" aria-label="Next month">›</button><button id="today">This month</button></div>
+<div class="tools"><select id="currency" aria-label="Currency"></select><select id="filter" aria-label="Property"></select></div>
+</div>
+<div id="totals"></div>
+<section>
+<div class="row"><h2>Properties &amp; rent</h2><button id="rent" class="primary">+ Record rent</button></div>
+<div id="properties"></div>
+</section>
+<section>
+<div class="row"><h2>Cash activity</h2><div class="tools"><button id="year">Show full year</button><button id="expense">+ Add expense</button></div></div>
+<p id="period"></p>
+<div id="entries"></div>
+</section>
+<p id="saveState" role="status"></p>
+<small>The server keeps the last 30 pre-save snapshots. Save backup exports a separate, unencrypted JSON file. Opening a backup replaces the current ledger after confirmation.</small>
+</main>
+<dialog id="modal" aria-labelledby="heading"><form id="editor"></form></dialog>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const localDate = () => {
+  const d = new Date();
+  return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+};
+const currencies = ['EUR','GBP','USD','JPY','CHF','CAD','AUD','INR','NZD','SGD','PLN','SEK','NOK','DKK','CZK','BRL'];
+const categories = ['Maintenance','Utilities','Insurance','Property tax','Management','Mortgage payment','Association fees','Other'];
+const scale = code => code === 'JPY' ? 1 : 100;
+const option = (v,t=v) => '<option value="'+esc(v)+'">'+esc(t)+'</option>';
+const key = 'property-ledger:v1:'+location.pathname;
+let db = {version:1,properties:[],entries:[]}, annual = false;
+const validMonth = m => typeof m==='string' && /^[1-9]\d{3}-(0[1-9]|1[0-2])$/.test(m);
+const validDay = d => typeof d==='string' && validMonth(d.slice(0,7)) && /^\d{4}-\d\d-\d\d$/.test(d) && Number.isFinite(Date.parse(d)) && new Date(d).toISOString().slice(0,10)===d;
+function validate(data) {
+  const ids = new Set();
+  function check(ok){if(!ok) throw Error('Invalid property or transaction data. Check dates, names and amounts.')}
+  function unique(x){check(typeof x.id==='string' && /^[a-zA-Z0-9-]+$/.test(x.id) && !ids.has(x.id)); ids.add(x.id)}
+  check(data.version===1 && Array.isArray(data.properties) && Array.isArray(data.entries));
+  for (const p of data.properties) {
+    unique(p);
+    check(typeof p.name==='string' && p.name.trim() && typeof p.address==='string' && currencies.includes(p.currency));
+    check(Array.isArray(p.rents) && p.rents.length);
+    let last='';
+    for(const r of p.rents){
+      check(validMonth(r.from) && r.from>last && Number.isSafeInteger(r.amount) && r.amount>=0);
+      last=r.from;
+    }
+  }
+  for(const e of data.entries){
+    unique(e);
+    check(data.properties.some(p=>p.id===e.property) && validDay(e.date) && typeof e.note==='string');
+    check(Number.isSafeInteger(e.amount) && e.amount>0);
+    check(e.type==='rent' ? validMonth(e.period) : e.type==='expense' && categories.includes(e.category));
+  }
+  return data;
+}
+let revision=null, saving=false;
+function lock(message){
+  $('saveState').textContent=message;
+  $('notice').hidden=false;
+  $('notice').textContent=message;
+  for(const id of ['add','rent','expense','open','backup'])$(id).disabled=true;
+}
+async function load(){
+  if(location.protocol==='file:'){
+    lock('Read-only file. Open the local assistant to manage your properties.');
+    $('serverLink').hidden=false;
+    try{
+      const previous=localStorage.getItem(key);
+      if(previous){
+        db=validate(JSON.parse(previous));
+        $('backup').disabled=false;
+        $('notice').textContent='Older browser records found. Save a backup here, then open it in the local assistant.';
+      }
+    }catch(error){$('notice').textContent='Cannot read older records. Try the original browser and file location.'}
+    render();
+    return;
+  }
+  try{
+    const response=await fetch('/api/portfolio',{cache:'no-store'});
+    if(!response.ok)throw Error();
+    const result=await response.json();
+    db=validate(result.portfolio);
+    revision=result.revision;
+    $('saveState').textContent='Connected to your private SQLite database.';
+    $('notice').hidden=true;
+    $('add').disabled=$('open').disabled=$('backup').disabled=false;
+    render();
+  }catch(error){lock('Cannot load the database. Start the dashboard server and reload this page.')}
+}
+async function commit(next){
+  if(revision===null || saving)throw Error('Wait for the database connection.');
+  const raw=JSON.stringify(validate(next));
+  saving=true;
+  $('editor').inert=true;
+  $('open').disabled=true;
+  try{
+    const response=await fetch('/api/portfolio',{
+      method:'PUT',body:raw,
+      headers:{'Content-Type':'application/json','If-Match':String(revision),'X-Dashboard':'1'}
+    });
+    if(response.status===409)throw Error('Another tab saved changes. Reload before editing.');
+    if(!response.ok)throw Error('Save failed. Check the records and the local server.');
+    revision=(await response.json()).revision;
+    db=next;
+    $('saveState').textContent='Saved to SQLite · '+new Date().toLocaleTimeString();
+  }finally{
+    saving=false;
+    $('editor').inert=false;
+    $('open').disabled=false;
+  }
+}
+$('month').value=localDate().slice(0,7);
+const format = (n,code=$('currency').value) => new Intl.NumberFormat('en-GB',{style:'currency',currency:code}).format(n/scale(code));
+const rentAt = (p,m) => p.rents.filter(r=>r.from<=m).at(-1)?.amount ?? 0;
+const sum = list => list.reduce((n,e)=>n+e.amount,0);
+function table(headers,rows){
+  return '<div class="scroll"><table><thead><tr>'+headers.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table></div>';
+}
+function render(code=$('currency').value,selected=$('filter').value){
+  const codes=[...new Set(db.properties.map(p=>p.currency))];
+  if(!codes.length)codes.push('EUR');
+  $('currency').innerHTML=codes.map(c=>option(c)).join('');
+  $('currency').value=codes.includes(code)?code:codes[0];
+  const props=db.properties.filter(p=>p.currency===$('currency').value);
+  $('filter').innerHTML=option('','All properties')+props.map(p=>option(p.id,p.name)).join('');
+  if(props.some(p=>p.id===selected))$('filter').value=selected;
+  const visible=props.filter(p=>!$('filter').value||p.id===$('filter').value);
+  const m=$('month').value;
+  const list=db.entries.filter(e=>visible.some(p=>p.id===e.property));
+  const cash=list.filter(e=>e.date.startsWith(m));
+  const received=sum(cash.filter(e=>e.type==='rent')),spent=sum(cash.filter(e=>e.type==='expense'));
+  let outstanding=0;
+  const rows=visible.map(p=>{
+    const due=rentAt(p,m),paid=sum(list.filter(e=>e.property===p.id&&e.type==='rent'&&e.period===m));
+    outstanding+=Math.max(0,due-paid);
+    const status=paid>due?'Credit '+format(paid-due):!due?'No rent due':paid===due?'Paid':(paid?'Partial · ':'')+format(due-paid)+' due';
+    return '<tr><td><b>'+esc(p.name)+'</b><small>'+esc(p.address)+'</small></td><td>'+format(due)+'</td><td>'+format(paid)+'</td><td><span class="'+(due>paid?'bad':paid?'good':'neutral')+'">'+status+'</span></td><td class="num"><button '+(revision===null?'disabled':'')+' data-property="'+p.id+'">Manage</button></td></tr>';
+  });
+  $('totals').innerHTML=[['Net cash flow',received-spent],['Rent received',received],['Expenses',spent],['Rent outstanding',outstanding]].map(([label,n])=>'<article><small>'+label+'</small><b>'+format(n)+'</b></article>').join('');
+  $('rent').disabled=$('expense').disabled=revision===null||!visible.length;
+  $('properties').innerHTML=revision===null&&!visible.length?'':visible.length?'<p>Rent allocated to '+m+', including payments made in other months.</p>'+table(['Property','Expected','Allocated','Status',''],rows):
+    '<div class="empty"><h2>Add your first property</h2><p>Record one property or rental unit at a time. Set the rent to zero for a home you occupy or a vacant unit.</p><button class="primary" data-new>Add property</button></div>';
+  const period=annual?m.slice(0,4):m;
+  const entries=list.filter(e=>e.date.startsWith(period)).sort((a,b)=>b.date.localeCompare(a.date));
+  const income=sum(entries.filter(e=>e.type==='rent')),cost=sum(entries.filter(e=>e.type==='expense'));
+  $('year').textContent=annual?'Show month':'Show full year';
+  $('period').textContent=period+' · Received '+format(income)+' · Spent '+format(cost)+' · Net '+format(income-cost);
+  $('entries').innerHTML=entries.length?table(['Date','Property','Details','Amount',''],entries.map(e=>{
+    const rent=e.type==='rent',p=visible.find(p=>p.id===e.property);
+    return '<tr><td>'+e.date+'</td><td>'+esc(p.name)+'</td><td>'+(rent?'Rent · '+e.period:esc(e.category))+'<small>'+esc(e.note)+'</small></td><td class="'+(rent?'':'negative')+'">'+format(rent?e.amount:-e.amount)+'</td><td class="num"><button '+(revision===null?'disabled':'')+' data-entry="'+e.id+'">Edit</button></td></tr>';
+  })):'<p class="empty">No transactions recorded for this period.</p>';
+}
+const field=(label,id,type,value,attrs='')=>'<label>'+label+'<input id="'+id+'" type="'+type+'" value="'+esc(value)+'" '+attrs+'></label>';
+const picker=(label,id,items)=>'<label>'+label+'<select id="'+id+'">'+items+'</select></label>';
+const uid=()=>Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-');
+const money=(id,code)=>Math.round(Number($(id).value)*scale(code));
+function dialog(title,body,save,remove){
+  if(revision===null||saving)return;
+  $('editor').innerHTML='<h2 id="heading">'+title+'</h2>'+body+
+    '<div class="row">'+(remove?'<button type="button" class="danger" id="remove">Delete</button>':'<span></span>')+
+    '<div class="tools"><button id="cancel" type="button">Cancel</button><button class="primary" type="submit">Save</button></div></div>';
+  $('cancel').onclick=()=>$('modal').close();
+  async function apply(action){
+    try{
+      const next=JSON.parse(JSON.stringify(db));
+      const view=action(next);
+      if(!view)return;
+      await commit(next);
+      $('modal').close();
+      if(view.month)$('month').value=view.month;
+      render(view.code,view.selected);
+    }catch(error){alert(error.message)}
+  }
+  $('editor').onsubmit=e=>{e.preventDefault();apply(save)};
+  if(remove)$('remove').onclick=()=>apply(remove);
+  $('modal').showModal();
+}
+function property(p){
+  const code=p?.currency||$('currency').value;
+  const rents=p?.rents||[{from:$('month').value,amount:0}];
+  const linked=db.entries.some(e=>e.property===p?.id);
+  dialog(p?'Manage property':'Add property',
+    field('Property or unit name','name','text',p?.name||'','required maxlength="100"')+
+    field('Address (optional)','address','text',p?.address||'','maxlength="300"')+
+    picker('Currency','code',currencies.map(c=>option(c)).join(''))+
+    '<div><b>Monthly rent schedule</b><p>Each rate applies from its first month until the next change. Use zero for a vacancy.</p></div>'+
+    '<div id="rates"></div><button type="button" id="another">+ Add rent change</button>'+
+    (linked?'<small>Currency and property deletion are locked while transactions exist.</small>':''),
+    next=>{
+      const id=p?.id||uid(),currency=$('code').value;
+      const schedule=[...$('rates').children].map(row=>({from:row.querySelector('input').value,amount:money(row.querySelector('input[type=number]').id,currency)})).sort((a,b)=>a.from.localeCompare(b.from));
+      if(new Set(schedule.map(r=>r.from)).size!==schedule.length)throw Error('Use a different starting month for each rate.');
+      const item={id,name:$('name').value.trim(),address:$('address').value.trim(),currency,rents:schedule};
+      if(p)next.properties[next.properties.findIndex(v=>v.id===id)]=item;
+      else next.properties.push(item);
+      return {code:currency,selected:''};
+    },p&&!linked?next=>{
+      if(!confirm('Delete '+p.name+' and its rent schedule?'))return;
+      next.properties=next.properties.filter(v=>v.id!==p.id);
+      return {selected:''};
+    }:null);
+  $('code').value=code;
+  $('code').disabled=linked;
+  let index=0;
+  function addRate(r){
+    const row=document.createElement('div'),id='rate'+index++;
+    row.className='pair';
+    row.innerHTML=field('From month',id+'from','month',r.from,'required')+
+      field('Monthly rent',id,'number',r.amount/scale(code),'min="0" required')+
+      (index>1?'<button type="button">Remove change</button>':'');
+    if(index>1)row.querySelector('button').onclick=()=>row.remove();
+    $('rates').append(row);
+    $(id).step=1/scale($('code').value);
+  }
+  rents.forEach(addRate);
+  $('another').onclick=()=>addRate({from:$('month').value,amount:0});
+  $('code').onchange=()=>document.querySelectorAll('#rates input[type=number]').forEach(i=>i.step=1/scale($('code').value));
+}
+function transaction(type,e){
+  const rent=type==='rent',code=$('currency').value,m=$('month').value;
+  const choices=db.properties.filter(p=>p.currency===code);
+  dialog((e?'Edit ':rent?'Record ':'Add ')+(rent?'rent':'expense'),
+    picker('Property','unit',choices.map(p=>option(p.id,p.name)).join(''))+
+    field(rent?'Payment date':'Expense date','date','date',e?.date|| (localDate().startsWith(m)?localDate():m+'-01'),'required')+
+    (rent?field('Rent for month','forMonth','month',e?.period||m,'required'):picker('Category','category',categories.map(c=>option(c)).join('')))+
+    field('Amount ('+code+')','amount','number',e?e.amount/scale(code):'','required min="'+1/scale(code)+'" step="'+1/scale(code)+'"')+
+    field('Note (optional)','note','text',e?.note||'','maxlength="500"'),
+    next=>{
+      const item={id:e?.id||uid(),type,property:$('unit').value,date:$('date').value,amount:money('amount',code),note:$('note').value.trim()};
+      if(rent)item.period=$('forMonth').value;
+      else item.category=$('category').value;
+      if(e)next.entries[next.entries.findIndex(v=>v.id===e.id)]=item;
+      else next.entries.push(item);
+      return {month:item.date.slice(0,7),selected:$('filter').value?item.property:''};
+    },e?next=>{
+      if(!confirm('Delete this transaction?'))return;
+      next.entries=next.entries.filter(v=>v.id!==e.id);
+      return {};
+    }:null);
+  $('unit').value=e?.property||$('filter').value||choices[0].id;
+  if(!rent)$('category').value=e?.category||categories[0];
+}
+$('add').onclick=()=>property();
+$('rent').onclick=()=>transaction('rent');
+$('expense').onclick=()=>transaction('expense');
+$('properties').onclick=event=>{
+  const data=event.target.dataset;
+  if(data.property)property(db.properties.find(p=>p.id===data.property));
+  if('new' in data)property();
+};
+$('entries').onclick=event=>{
+  const e=db.entries.find(v=>v.id===event.target.dataset.entry);
+  if(e)transaction(e.type,e);
+};
+$('currency').onchange=()=>render($('currency').value,'');
+$('filter').onchange=()=>render();
+$('month').onchange=()=>{
+  if(!validMonth($('month').value))$('month').value=localDate().slice(0,7);
+  render();
+};
+function move(n){
+  const dt=new Date($('month').value+'-01T00:00:00Z');
+  dt.setUTCMonth(dt.getUTCMonth()+n);
+  $('month').value=dt.toISOString().slice(0,7);
+  $('month').onchange();
+}
+$('prev').onclick=()=>move(-1);
+$('next').onclick=()=>move(1);
+$('today').onclick=()=>{$('month').value=localDate().slice(0,7);render()};
+$('year').onclick=()=>{annual=!annual;render()};
+$('backup').onclick=async()=>{
+  const blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'});
+  const name='properties-'+localDate()+'.json';
+  if(window.showSaveFilePicker){
+    try{
+      const file=await window.showSaveFilePicker({suggestedName:name});
+      const stream=await file.createWritable();
+      await stream.write(blob);
+      await stream.close();
+      $('saveState').textContent='Backup saved to '+file.name;
+      return;
+    }catch(error){if(error.name==='AbortError')return}
+  }
+  const link=document.createElement('a');
+  link.href=URL.createObjectURL(blob);
+  link.download=name;
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+};
+$('open').onclick=()=>$('file').click();
+$('file').onchange=async()=>{
+  const file=$('file').files[0];
+  if(!file)return;
+  try{
+    const next=validate(JSON.parse(await file.text()));
+    if(!confirm('Replace current records with '+next.properties.length+' properties and '+next.entries.length+' transactions from this backup?'))return;
+    await commit(next);
+    render('','');
+  }catch(error){alert('Cannot open backup. '+error.message)}
+  finally{$('file').value=''}
+};
+lock('Connecting to your private database…');
+load();
+</script>
+</body>
+</html>

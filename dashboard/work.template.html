@@ -193,6 +193,14 @@
     #report-result { color:var(--muted); font-size:14px }
     header a { display:inline-block; margin-top:12px; color:var(--blue); font-weight:600 }
     header a.home { margin:0 0 14px; font-size:14px }
+    #job-dialog { width:min(480px,95vw); max-height:90vh; padding:24px; border:0; border-radius:14px; color:inherit }
+    #job-dialog::backdrop { background:#14333777 }
+    #job-dialog fieldset { border:0; margin:0; padding:0; min-width:0 }
+    #job-dialog label:not([hidden]) { display:grid; gap:4px; margin-bottom:12px; font-size:14px }
+    #job-dialog input,#job-dialog select { width:100%; min-width:0 }
+    #job-error { color:var(--red) }
+    #new-job { float:right }
+    button[data-update] { margin-left:6px; font-size:12px }
   </style>
 </head>
 <body>
@@ -226,6 +234,7 @@
         <div class="monthly-list" id="monthly-list"></div>
       </div>
       <div class="panel table-panel">
+        <button id="new-job" hidden>+ Record application</button>
         <h2>Application register</h2>
         <div class="toolbar">
           <input id="search" type="search" placeholder="Search employer or position">
@@ -245,12 +254,87 @@
     </section>
   </main>
 
+    <dialog id="job-dialog" aria-labelledby="job-title">
+      <form id="job-form">
+        <h2 id="job-title">Record application</h2>
+        <p id="job-context"></p>
+        <fieldset id="job-new">
+          <label>Employer<input name="employer" required maxlength="200"></label>
+          <label>Position<input name="position" required maxlength="300"></label>
+          <label>Vacancy link (optional)<input name="url" type="url" placeholder="https://"></label>
+          <label>Location or work setup<input name="location" maxlength="250"></label>
+          <label>Country code (optional)<input name="country" placeholder="Two letters or EMEA" pattern="[A-Za-z]{2}|EMEA"></label>
+        </fieldset>
+        <label id="job-stage">Status<select name="status">
+          <option>Awaiting response</option><option>Interview scheduled</option>
+          <option>Interview completed</option><option>Assessment scheduled</option>
+          <option>Assessment completed</option><option>Offer received</option>
+          <option>Offer accepted</option><option>Offer declined</option>
+          <option>Withdrawn</option><option>Rejected</option>
+        </select></label>
+        <label><span id="job-date-label">Application date</span><input type="date" name="date"></label>
+        <p id="job-error" role="alert"></p>
+        <button type="button" id="job-cancel">Cancel</button> <button type="submit">Save record</button>
+      </form>
+    </dialog>
   <script>
-    const {applications, outreach, interviews, flags} = @@DATA@@;
+    const {applications, outreach, interviews, revision, flags} = @@DATA@@;
     function currentMonth() {
       const now = new Date();
       return new Date(now.getFullYear(), now.getMonth(), 1);
     }
+    const canEdit = location.protocol !== 'file:' && revision !== null;
+    const jobDialog = document.querySelector('#job-dialog');
+    const jobForm = document.querySelector('#job-form');
+    let currentId;
+    function openJob(id) {
+      currentId = id;
+      jobForm.reset();
+      const item = applications.find(x=>x.id===id);
+      document.querySelector('#job-error').textContent = '';
+      document.querySelector('#job-title').textContent = item ? 'Update application' : 'Record application';
+      document.querySelector('#job-context').textContent = item ?
+        item.employer+' · '+item.position+' · '+item.status : 'Log an application you already submitted. Nothing is sent to the employer.';
+      const fields = document.querySelector('#job-new');
+      fields.hidden = fields.disabled = !!item;
+      document.querySelector('#job-stage').hidden = !item;
+      jobForm.elements.status.disabled = !item;
+      if(item) jobForm.elements.status.value = item.status.split(' — ')[0];
+      document.querySelector('#job-date-label').textContent = item ? 'Event date (optional unless scheduled)' : 'Application date';
+      jobForm.elements.date.required = !item;
+      if(!item) {
+        const d=new Date();
+        jobForm.elements.date.value=new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);
+      }
+      jobDialog.showModal();
+    }
+    const addJob = document.querySelector('#new-job');
+    addJob.hidden = !canEdit;
+    addJob.onclick = ()=>openJob(null);
+    document.querySelector('#application-table').addEventListener('click', event=>{
+      if(event.target.dataset.update) openJob(event.target.dataset.update);
+    });
+    document.querySelector('#job-cancel').onclick = ()=>jobDialog.close();
+    jobForm.onsubmit = async event=>{
+      event.preventDefault();
+      const payload=Object.fromEntries(new FormData(jobForm));
+      if(!payload.date) payload.date=null;
+      if(payload.country) payload.country=payload.country.toUpperCase();
+      const submit=jobForm.querySelector('button[type=submit]');
+      submit.disabled=true;
+      try {
+        const path='/api/work/applications'+(currentId?'/'+encodeURIComponent(currentId)+'/status':'');
+        const res=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json','X-Dashboard':'1','If-Match':String(revision)},body:JSON.stringify(payload)});
+        if(!res.ok){
+          const detail=(await res.json()).detail;
+          throw Error(typeof detail==='string'?detail:'Please check the form fields.');
+        }
+        location.reload();
+      } catch(error) {
+        document.querySelector('#job-error').textContent=error.message;
+        submit.disabled=false;
+      }
+    };
     let visibleMonth = currentMonth();
 
     function escaped(value) {
@@ -384,7 +468,7 @@
               <td>${item.url ? `<a href="${escaped(item.url)}" target="_blank" rel="noopener">${escaped(item.employer)}</a>` : escaped(item.employer)}</td>
               <td>${escaped(item.position)}</td>
               <td>${escaped(item.location)}</td>
-              <td><span class="status ${statusClass(item.status)}">${escaped(item.status)}</span></td>
+              <td><span class="status ${statusClass(item.status)}">${escaped(item.status)}</span>${canEdit ? `<button data-update="${escaped(item.id)}">Update</button>` : ""}</td>
             </tr>`).join("")}</tbody>
         </table>`;
     }

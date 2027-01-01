@@ -13,7 +13,13 @@ The tracker is:
 
 - `/workspaces/personal_data/work/personal/applications/Application_Tracker.md`
 
-Treat this file as authoritative. A job recommendation, lead, draft, or application
+When the private database is initialized, SQLite is authoritative for structured
+records. The tracker is its Markdown export and the source of narrative notes.
+Before editing read the current work revision from GET /api/work on the local
+dashboard or work_state in the private SQLite database. Follow the workflow
+below for the Markdown export, then run the tracker import before any refresh.
+Use dashboard/README.md for the private paths, revision checks and API.
+Without a migrated database the Markdown register is authoritative. A job recommendation, lead, draft, or application
 page does not prove submission. Spontaneous career outreach is not a formal vacancy
 application unless the user explicitly confirms otherwise.
 
@@ -138,4 +144,4 @@ After any update:
 
 ## Refresh the private dashboard
 
-After verifying tracker changes, run `python3 dashboard/build.py /workspaces/personal_data/work` from the assistant repository root. Verify the generated counts and affected record. Keep company aliases and application country overrides in the private dashboard's settings.json. Edit source data and rebuild instead of editing generated index.html.
+For a migrated database, run `.venv/bin/python dashboard/import_edits.py tracker --revision N` using the revision checked before the edit. This also rebuilds the dashboard. Verify the SQLite records. On a conflict reconcile the latest data before reapplying the edit. For a standalone Markdown installation, run `python3 dashboard/build.py /workspaces/personal_data/work` from the assistant repository root. Verify the generated counts and affected record. Keep company aliases and application country overrides in the private dashboard's settings.json. Edit source data and rebuild instead of editing generated index.html.
