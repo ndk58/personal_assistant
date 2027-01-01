@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Work Application Dashboard</title>
+  <style>
+    :root {
+      --bg: #f4f6f8;
+      --panel: #ffffff;
+      --text: #20242a;
+      --muted: #687180;
+      --border: #dfe4ea;
+      --grey: #737b86;
+      --red: #c83e4d;
+      --green: #27856d;
+      --blue: #3159a8;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--text);
+      background: var(--bg);
+    }
+    header {
+      padding: 28px 32px 20px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+    }
+    h1 { margin: 0 0 6px; font-size: 28px; }
+    .updated { color: var(--muted); font-size: 14px; }
+    main { max-width: 1440px; margin: 0 auto; padding: 24px 32px 48px; }
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(130px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .card, .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+    .card { padding: 18px; }
+    .card-label { color: var(--muted); font-size: 13px; }
+    .card-value { margin-top: 6px; font-size: 30px; font-weight: 700; }
+    .card-value.rejected { color: var(--red); }
+    .card-value.interviews { color: var(--green); }
+    .card-value.awaiting { color: #1f4e79; }
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(520px, 1.25fr) minmax(360px, .75fr);
+      gap: 20px;
+      align-items: start;
+    }
+    .panel { padding: 20px; }
+    .panel h2 { margin: 0 0 16px; font-size: 18px; }
+    .calendar-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    .calendar-heading h2 { margin: 0; }
+    .calendar-controls { display: flex; gap: 8px; }
+    button {
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--text);
+      border-radius: 6px;
+      padding: 7px 10px;
+      cursor: pointer;
+    }
+    .calendar {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      border-top: 1px solid var(--border);
+      border-left: 1px solid var(--border);
+    }
+    .weekday, .day {
+      min-height: 92px;
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      padding: 8px;
+    }
+    .weekday {
+      min-height: auto;
+      text-align: center;
+      color: var(--muted);
+      font-size: 12px;
+      background: #fafbfc;
+    }
+    .day-number { font-size: 12px; color: var(--muted); }
+    .day.outside { background: #fafafa; }
+    .event {
+      display: block;
+      margin-top: 6px;
+      border-radius: 5px;
+      padding: 5px 6px;
+      color: #fff;
+      font-size: 11px;
+      line-height: 1.25;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .event.application { background: var(--grey); }
+    .event.rejection { background: var(--red); }
+    .event.interview { background: var(--green); }
+    .event-link {
+      display: block;
+      color: inherit;
+      text-decoration: none;
+    }
+    .legend { display: flex; gap: 14px; margin-top: 14px; color: var(--muted); font-size: 12px; }
+    .legend span::before {
+      content: "";
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+      margin-right: 6px;
+      vertical-align: -1px;
+    }
+    .legend .applied::before { background: var(--grey); }
+    .legend .rejected::before { background: var(--red); }
+    .legend .interview::before { background: var(--green); }
+    .table-panel { grid-column: 1 / -1; overflow-x: auto; }
+    .toolbar {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    input, select {
+      height: 38px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: #fff;
+      color: var(--text);
+      padding: 0 10px;
+    }
+    input { flex: 1; min-width: 220px; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td {
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      padding: 11px 8px;
+      font-size: 13px;
+      vertical-align: top;
+    }
+    th { color: var(--muted); font-size: 12px; }
+    .status {
+      display: inline-block;
+      border-radius: 999px;
+      padding: 4px 8px;
+      background: #edf0f3;
+      white-space: nowrap;
+    }
+    .status.rejected { background: #fdebec; color: #8e2631; }
+    .status.interview { background: #e5f3ef; color: #17634f; }
+    .status.offer { background: #e8effc; color: #3159a8; }
+    a { color: var(--blue); }
+    .monthly-list { display: grid; gap: 10px; }
+    .month-row { display: grid; grid-template-columns: 74px 1fr 24px; align-items: center; gap: 8px; font-size: 13px; }
+    .bar { height: 8px; background: #edf0f3; border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; background: var(--grey); border-radius: 999px; }
+    .empty { color: var(--muted); font-size: 13px; }
+    @media (max-width: 980px) {
+      .summary { grid-template-columns: repeat(2, 1fr); }
+      .layout { grid-template-columns: 1fr; }
+      .table-panel { grid-column: auto; }
+    }
+    #companies { margin-top:20px; scroll-margin-top:16px }
+    #company-search { width:min(100%, 360px); min-width:0 }
+    #reports { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,225px),1fr)); gap:10px }
+    #reports [data-company] { position:relative; border:1px solid var(--border); border-radius:10px; padding:14px; color:var(--blue); text-decoration:none; overflow-wrap:anywhere }
+    #reports [data-company]:hover, #reports [data-company]:focus-within { background:var(--bg); border-color:var(--blue) }
+    #reports .briefing { color:inherit; text-decoration:none }
+    #reports .briefing::after { content:""; position:absolute; inset:0; border-radius:10px }
+    #reports a.rating { position:relative; z-index:1; min-height:24px; text-decoration:underline; text-underline-offset:3px }
+    #reports a.rating:hover, #reports a.rating:focus-visible { color:var(--blue); outline:2px solid currentColor; outline-offset:2px; border-radius:4px }
+    #reports .company-badge { float:right; display:grid; justify-items:center; gap:5px; margin-left:9px; min-width:42px }
+    #reports .rating { display:flex; align-items:center; gap:4px; color:#203249; font:600 14px/18px system-ui,sans-serif; font-variant-numeric:tabular-nums }
+    #reports .rating-row { display:flex; align-items:center; gap:3px }
+    #reports .outlook { display:grid; place-items:center; position:relative; z-index:1; width:24px; height:24px; border-radius:50% }
+    #reports .outlook::before { content:""; width:11px; height:11px; background:currentColor; border-radius:50%; box-shadow:inset 0 0 0 1px #0001 }
+    #reports .outlook:hover, #reports .outlook:focus-visible { outline:2px solid currentColor }
+    #reports .rating img { border-radius:3px }
+    #reports .location { color:var(--muted); font-size:12px; line-height:22px }
+    #reports .location img, .country img { vertical-align:middle; border-radius:3px; box-shadow:0 0 0 1px #20324920,0 1px 3px #20324920 }
+    #reports time { display:block; font-size:13px; margin-top:5px; color:var(--muted) }
+    #report-result { color:var(--muted); font-size:14px }
+    header a { display:inline-block; margin-top:12px; color:var(--blue); font-weight:600 }
+    header a.home { margin:0 0 14px; font-size:14px }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="home" href="../index.html">← Home</a>
+    <h1>Work Application Dashboard</h1>
+    <div class="updated">@@SUMMARY@@</div>
+    <a href="#companies">Company research ↓</a>
+  </header>
+  <main>
+    <section class="summary" id="summary"></section>
+    <section class="layout">
+      <div class="panel">
+        <div class="calendar-heading">
+          <h2 id="calendar-title"></h2>
+          <div class="calendar-controls">
+            <button type="button" id="previous-month" aria-label="Previous month">‹</button>
+            <button type="button" id="today" aria-hidden="false">Today</button>
+            <button type="button" id="next-month" aria-label="Next month">›</button>
+          </div>
+        </div>
+        <div class="calendar" id="calendar"></div>
+        <div class="legend">
+          <span class="applied">Application</span>
+          <span class="rejected">Rejected application</span>
+          <span class="interview">Interview</span>
+        </div>
+      </div>
+      <div class="panel">
+        <h2>Applications by month</h2>
+        <div class="monthly-list" id="monthly-list"></div>
+      </div>
+      <div class="panel table-panel">
+        <h2>Application register</h2>
+        <div class="toolbar">
+          <input id="search" type="search" placeholder="Search employer or position">
+          <select id="status-filter">
+            <option value="">All statuses</option>
+            <option value="Awaiting response">Awaiting response</option>
+            <option value="Rejected">Rejected</option>
+            <option value="Interview">Interview</option>
+            <option value="Offer">Offer</option>
+          </select>
+        </div>
+        <div id="application-table"></div>
+      </div>
+    </section>
+    <section class="panel" id="companies" aria-labelledby="report-heading">
+      @@REPORTS@@
+    </section>
+  </main>
+
+  <script>
+    const {applications, outreach, interviews, flags} = @@DATA@@;
+    function currentMonth() {
+      const now = new Date();
+      return new Date(now.getFullYear(), now.getMonth(), 1);
+    }
+    let visibleMonth = currentMonth();
+
+    function escaped(value) {
+      return String(value)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;");
+    }
+
+    function statusClass(status) {
+      const value = status.toLowerCase();
+      if (value.includes("reject")) return "rejected";
+      if (value.includes("interview")) return "interview";
+      if (value.includes("offer")) return "offer";
+      return "";
+    }
+
+    function renderSummary() {
+      const rejected = applications.filter(item => item.status.startsWith("Rejected")).length;
+      const awaiting = applications.filter(item => item.status === "Awaiting response").length;
+      const items = [
+        ["Formal applications", applications.length],
+        ["Awaiting response", awaiting],
+        ["Rejected", rejected],
+        ["Scheduled interviews", interviews.length],
+        ["Direct outreach", outreach.length]
+      ];
+      document.querySelector("#summary").innerHTML = items.map(([label, value]) => {
+        const valueClass = label === "Rejected" ? " rejected" :
+          label === "Scheduled interviews" ? " interviews" :
+          label === "Awaiting response" ? " awaiting" : "";
+        return `<article class="card"><div class="card-label">${escaped(label)}</div><div class="card-value${valueClass}">${value}</div></article>`;
+      }).join("");
+    }
+
+    function renderMonthly() {
+      const counts = {};
+      applications.forEach(item => {
+        if (item.date === "—") return;
+        const month = item.date.slice(0, 7);
+        counts[month] = (counts[month] || 0) + 1;
+      });
+      const entries = Object.entries(counts).sort();
+      const max = Math.max(...Object.values(counts), 1);
+      document.querySelector("#monthly-list").innerHTML = entries.map(([month, count]) => {
+        const label = new Date(month + "-01T12:00:00").toLocaleDateString("en-GB", { month:"short", year:"numeric" });
+        return `<div class="month-row"><span>${label}</span><div class="bar"><div class="bar-fill" style="width:${count / max * 100}%"></div></div><strong>${count}</strong></div>`;
+      }).join("");
+    }
+
+    function eventsForDate(date) {
+      const events = [];
+      applications.filter(item => item.date === date).forEach(item => {
+        const type = item.status.startsWith("Rejected") ? "rejection" : "application";
+        events.push({ type, label:`${item.id} ${item.employer}`, employer:item.employer, slug:item.slug });
+      });
+      interviews.filter(item => item.date === date).forEach(item => {
+        events.push({ type:"interview", label:`Interview: ${item.employer}`, employer:item.employer, slug:item.slug });
+      });
+      return events;
+    }
+
+    const reports = [...document.querySelectorAll("#reports [data-company]")];
+    const reportLinks = new Map(reports.map(link => [link.dataset.company, link.querySelector(".briefing").getAttribute("href")]));
+    document.querySelector("#company-search").addEventListener("input", event => {
+      const query = event.target.value.trim().toLowerCase();
+      for (const link of reports) {
+        link.hidden = !link.querySelector("strong").textContent.toLowerCase().includes(query)
+          && !link.dataset.company.includes(query);
+      }
+      const count = reports.filter(link => !link.hidden).length;
+      document.querySelector("#report-result").textContent = query ? `${count} of ${reports.length} companies` : "";
+    });
+
+    function renderCalendar() {
+      const year = visibleMonth.getFullYear();
+      const month = visibleMonth.getMonth();
+      document.querySelector("#calendar-title").textContent =
+        visibleMonth.toLocaleDateString("en-GB", { month:"long", year:"numeric" });
+
+      const weekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+      let html = weekdays.map(day => `<div class="weekday">${day}</div>`).join("");
+      const first = new Date(year, month, 1);
+      const offset = (first.getDay() + 6) % 7;
+      const gridStart = new Date(year, month, 1 - offset);
+
+      for (let index = 0; index < 42; index++) {
+        const date = new Date(gridStart);
+        date.setDate(gridStart.getDate() + index);
+        const iso = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+        const outside = date.getMonth() !== month;
+        const events = eventsForDate(iso).map(event =>
+          `<a class="event-link" href="${escaped(reportLinks.get(event.slug) || "#companies")}" title="Open ${escaped(event.employer)} company analysis">
+            <span class="event ${event.type}">${escaped(event.label)}</span>
+          </a>`
+        ).join("");
+        html += `<div class="day${outside ? " outside" : ""}"><div class="day-number">${date.getDate()}</div>${events}</div>`;
+      }
+      document.querySelector("#calendar").innerHTML = html;
+    }
+
+    function applicationFlag(code) {
+      return flags[code] || escaped(code || "—");
+    }
+
+    function renderTable() {
+      const query = document.querySelector("#search").value.trim().toLowerCase();
+      const status = document.querySelector("#status-filter").value;
+      const filtered = applications.filter(item => {
+        const matchesQuery = `${item.employer} ${item.position} ${item.id}`.toLowerCase().includes(query);
+        const matchesStatus = !status ||
+          (status === "Rejected" && item.status.startsWith("Rejected")) ||
+          (status === "Awaiting response" && item.status === "Awaiting response") ||
+          item.status.includes(status);
+        return matchesQuery && matchesStatus;
+      });
+
+      if (!filtered.length) {
+        document.querySelector("#application-table").innerHTML = `<div class="empty">No applications match this filter.</div>`;
+        return;
+      }
+      document.querySelector("#application-table").innerHTML = `
+        <table>
+          <thead><tr><th>ID</th><th>Country</th><th>Applied</th><th>Employer</th><th>Position</th><th>Location</th><th>Status</th></tr></thead>
+          <tbody>${filtered.map(item => `
+            <tr>
+              <td>${escaped(item.id)}</td>
+              <td class="country">${applicationFlag(item.country)}</td>
+              <td>${escaped(item.date)}</td>
+              <td>${item.url ? `<a href="${escaped(item.url)}" target="_blank" rel="noopener">${escaped(item.employer)}</a>` : escaped(item.employer)}</td>
+              <td>${escaped(item.position)}</td>
+              <td>${escaped(item.location)}</td>
+              <td><span class="status ${statusClass(item.status)}">${escaped(item.status)}</span></td>
+            </tr>`).join("")}</tbody>
+        </table>`;
+    }
+
+    document.querySelector("#previous-month").addEventListener("click", () => {
+      visibleMonth = new Date(visibleMonth.getFullYear(), visibleMonth.getMonth() - 1, 1);
+      renderCalendar();
+    });
+    document.querySelector("#next-month").addEventListener("click", () => {
+      visibleMonth = new Date(visibleMonth.getFullYear(), visibleMonth.getMonth() + 1, 1);
+      renderCalendar();
+    });
+    document.querySelector("#today").addEventListener("click", () => {
+      visibleMonth = currentMonth();
+      renderCalendar();
+    });
+    document.querySelector("#search").addEventListener("input", renderTable);
+    document.querySelector("#status-filter").addEventListener("change", renderTable);
+
+    renderSummary();
+    renderMonthly();
+    renderCalendar();
+    renderTable();
+  </script>
+</body>
+</html>

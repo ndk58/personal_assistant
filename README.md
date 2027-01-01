@@ -75,3 +75,6 @@ This repository is public. Do not commit personal names, contact details,
 employment or application records, résumés, interview notes, salary information,
 meeting links, credentials, tokens, private keys, or other sensitive data.
 Personal and task-specific information must remain under `personal_data`.
+## Personal assistant dashboard
+
+[Build an offline dashboard](dashboard/README.md) with a welcome menu for work applications, freelance work, real estate and appointments. Open `personal/dashboard/index.html` under your private work directory. The templates and builder live here. The generated dashboard stays in the private work directory.

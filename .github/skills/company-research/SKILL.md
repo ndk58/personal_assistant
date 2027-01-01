@@ -174,3 +174,7 @@ When invoked by job-fit for an incoming Dot batch, save private reports and refr
 - "Research this unnamed agency role" -> assess agency and advertised assignment; explicitly limit end-client conclusions.
 
 Do not modify the application tracker or save outside the requested destination unless explicitly instructed. If asked to save the briefing, use a dated filename such as `YYYY-MM-DD-company-slug-research.md` and preserve existing files unless asked to update them.
+
+## Shared dashboard templates
+
+Use the repository's dashboard/README.md for the reusable report outline, outlook labels and private catalog schema. The refresh script delegates to dashboard/build.py. Keep research, ratings, company names, aliases and generated HTML in the private work directory. Use dashboard/report.template.html for new Markdown reports. Existing HTML is preserved by default.

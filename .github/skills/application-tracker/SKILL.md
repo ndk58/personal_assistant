@@ -135,3 +135,7 @@ After any update:
   history or update the existing status with a dated note.
 - Prefer preserving ambiguity and adding an explicit "unconfirmed" or "to verify"
   qualifier.
+
+## Refresh the private dashboard
+
+After verifying tracker changes, run `python3 dashboard/build.py /workspaces/personal_data/work` from the assistant repository root. Verify the generated counts and affected record. Keep company aliases and application country overrides in the private dashboard's settings.json. Edit source data and rebuild instead of editing generated index.html.

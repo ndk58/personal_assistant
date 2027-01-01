@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>@@TITLE@@</title>
+  <style>
+    * { box-sizing:border-box }
+    body { margin:0; background:#f6f7f3; color:#193437; font:16px/1.5 system-ui,sans-serif }
+    header, main { width:min(1020px,90%); margin:auto }
+    header { display:flex; align-items:center; justify-content:space-between; padding:24px 0; border-bottom:1px solid #d5dfd9 }
+    a { color:inherit; text-decoration:none }
+    a:focus-visible { outline:3px solid #22736c; outline-offset:5px }
+    .brand { display:flex; gap:11px; align-items:center; font-weight:680; letter-spacing:-.03em; font-size:18px }
+    time { font-size:14px; color:#48615f }
+    main { padding:clamp(44px,9vh,100px) 0 64px }
+    .intro { color:#236a61; font-weight:600; font-size:clamp(17px,2vw,21px); margin:0 0 10px }
+    h1 { margin:0; font:normal clamp(38px,5.3vw,64px)/1.1 Georgia,serif; letter-spacing:-.045em; text-wrap:balance }
+    nav { margin-top:clamp(32px,6vh,60px); display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px }
+    .tile { display:grid; grid-template-columns:auto 1fr auto; gap:20px; align-items:center; padding:28px; min-height:146px;
+      background:white; border:1px solid #dce4df; border-radius:20px; box-shadow:0 3px 8px #1f382c05 }
+    .tile:first-child { background:#174e49; color:white; border-color:#174e49 }
+    .tile:hover { border-color:#45847a; box-shadow:0 5px 16px #11383215 }
+    .tile:hover .arrow { transform:translateX(3px) }
+    .arrow { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:1.7 }
+    .icon { width:60px; height:60px; display:grid; place-items:center; border-radius:17px }
+    .icon svg { width:32px; height:32px; stroke:currentColor; stroke-width:1.7; stroke-linejoin:round; stroke-linecap:round; fill:none }
+    .work { color:#174e49; background:#c3efdb }
+    .freelance { background:#fff0d4; color:#8d5615 }
+    .property { background:#e1ebfe; color:#345990 }
+    .appointments { background:#eee8fb; color:#725399 }
+    strong { display:block; font-size:clamp(18px,2vw,21px); letter-spacing:-.035em; line-height:1.25 }
+    small { display:block; color:#617472; font-size:14px; margin-top:6px }
+    .tile:first-child small { color:#c9e6de }
+    main>.icon { margin-bottom:24px }
+    .back { display:inline-block; margin-top:28px; font-weight:600; color:#236a61; text-decoration:underline; text-underline-offset:4px }
+    @media(max-width:850px) { nav { grid-template-columns:1fr; gap:12px } .tile { padding:20px; min-height:104px; gap:15px } }
+    @media(max-width:520px) {
+      header { padding:18px 0 } time { display:none } .icon { width:46px; height:46px; border-radius:13px }
+      .icon svg { width:26px; height:26px } .tile { padding:16px; gap:12px } .arrow { width:18px }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="brand" href="index.html" aria-label="Personal assistant home">
+      <svg aria-hidden="true" width="36" height="36" viewBox="0 0 36 36">
+        <rect width="36" height="36" rx="12" fill="#174e49"/>
+        <path fill="#c3efdb" d="M17 6Q18 17 29 18Q18 19 17 30Q16 19 5 18Q16 17 17 6"/>
+        <circle cx="26" cy="10" r="2.5" fill="#fff0d4"/>
+      </svg>
+      Personal assistant
+    </a>
+    <time></time>
+  </header>
+  <main>
+    @@CONTENT@@
+  </main>
+  <script>
+    const now = new Date();
+    document.querySelector("time").textContent = now.toLocaleDateString("en-GB", {dateStyle:"full"});
+  </script>
+</body>
+</html>
