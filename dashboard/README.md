@@ -22,19 +22,41 @@ when working inside a container. Keep the port private. The server has no
 login and is for one trusted local user. Local processes on that machine can
 access it. It binds to 127.0.0.1 and does not need internet access to run.
 
-The default data folder is the sibling personal_data directory. The server
-initializes an empty installation if needed. The first server start imports the private work tracker and company catalog.
-SQLite then owns structured records, with Markdown as the source for detailed research. Work reports, icons, ratings and settings
-stay under the private work tree. To refresh after editing those inputs:
+## Where data lives
+
+The server takes the **private root** as its `--data` argument. The builder
+takes the **work subdirectory**. With the default sibling layout, use the following paths.
+
+| Path relative to `../personal_data/` | Purpose |
+|---|---|
+| `database/assistant.sqlite` | Structured work and property records, revision history and full-text index |
+| `backups/real-estate/` | Whole-database snapshots, including work records |
+| `work/personal/applications/Application_Tracker.md` | Initial work import, exported register and narrative notes |
+| `work/personal/dashboard/` | Generated welcome page and section pages |
+| `work/personal/dashboard/Work Application Dashboard/` | Work page, company catalog, private settings and optional icons |
+| `work/company/` | Dated employer briefings in Markdown and rendered HTML |
+| `work/dot/Jobs.md` | Discovery history and lead assessments |
+
+**Before first launch**, place any existing tracker, catalog, settings and reports
+in the private tree. Starting with an empty directory is also supported. The
+first database initialization imports existing records once. If you already
+started with an empty database, follow the [import procedure](#updating-the-private-exports)
+for later tracker edits.
+
+After changing research Markdown, rebuild from the repository root.
+Pandoc is required when generating HTML from Markdown.
 
 ```sh
 python3 dashboard/build.py ../personal_data/work
 ```
 
-Pandoc is needed only for Markdown report rendering. The work dashboard and
-welcome page still open directly at `work/personal/dashboard/index.html`.
-The property ledger requires the server. Freelance work and appointments
-remain placeholders. The public templates in this folder contain no user data.
+This updates the private index and generated pages. Existing report HTML is
+preserved by default. See [company research](#company-research) for how to
+refresh those reports too. Import hand-edited company metadata before rebuilding.
+
+The generated welcome page at `work/personal/dashboard/index.html` and the
+work reports can be read directly from disk. Use the local server for database
+edits. Freelance work and private appointments are placeholders.
 
 ## Real estate management
 
@@ -56,8 +78,8 @@ The SQLAlchemy backend saves all property changes to
 integer minor units. Updates are validated and committed atomically, with
 a revision check for stale tabs. Schema upgrades are applied on startup
 using the ordered migrations in `portfolio.py` and SQLite user_version.
-Rebuilding HTML leaves the database alone. Keep database and backups out
-of version control. Neither SQLite nor the portable exports are encrypted.
+Rebuilding the work index preserves the property ledger. Keep the database
+and backups out of version control. Neither SQLite nor the portable exports are encrypted.
 
 If you used the old browser-based ledger, open the original
 `work/personal/dashboard/real-estate.html` file in the same browser profile
@@ -67,27 +89,6 @@ The old localStorage remains intact. A server cannot read another browser
 origin's storage. If you previously used another HTTP host, export from the
 original page on that host before switching.
 
-### Backups
-
-Before each save the server takes a consistent SQLite snapshot under
-`backups/real-estate/`, retaining 30 pre-save versions. The first snapshot
-can be empty. Pre-migration snapshots are retained separately. To restore,
-stop the server, keep a separate copy of the current database, and copy
-the chosen snapshot to `database/assistant.sqlite` before restarting.
-These local snapshots do not protect against disk loss. Use **Save backup**
-for a portable JSON export of the latest ledger and keep it somewhere private.
-
-### Tests
-
-Install the optional test dependencies and run the suites with fictional data.
-
-```sh
-.venv/bin/python -m pip install -r requirements-dev.txt
-.venv/bin/python -m unittest discover -s dashboard
-.venv/bin/python -m playwright install chromium
-.venv/bin/python dashboard/check_estate.py
-```
-
 ## Work records and local retrieval
 
 On first launch the server backs up existing databases before upgrading them.
@@ -96,15 +97,13 @@ committing the work import. It preserves the original notes and report history.
 Start with a populated tracker and catalog for migration, or begin empty and
 record applications from the work dashboard. The register is read-only when
 opened directly from disk. **Record application** logs a submission locally.
-**Update** records a status event, including an optional date. Each change
+**Update** records a status event. Scheduled interviews and assessments
+require a date. Other event dates are optional. Each change
 checks the revision, takes a private pre-save backup and rebuilds the exports.
 A rejection only changes the color of the original calendar entry.
 
-All modules share `database/assistant.sqlite`. A full database restore affects
-**all modules**. Snapshots currently live in `backups/real-estate/` for historical
-compatibility. Migration backups are retained. The rolling windows for work
-and property saves each keep 30 snapshots. Keep a separate private off-device
-backup. Git excludes the database and snapshots in this installation.
+Work and property records share one database. See [backup and recovery](#backup-and-recovery)
+before restoring a snapshot.
 
 ### Agent workflow
 
@@ -158,10 +157,56 @@ IDs. The company importer accepts countries, regions and ratings for known
 companies. Register new research by building once before editing its metadata.
 Use the private settings file for aliases. Keep detailed notes in Markdown.
 
+## Backup and recovery
+
+The server keeps up to 30 pre-save snapshots for work changes and 30 for
+property changes. It also retains snapshots taken before schema upgrades.
+The first snapshot can be empty. A pre-save snapshot predates the change
+that triggered it.
+
+**Restoring SQLite rolls back both work and property records.** By contrast,
+**Save backup** and **Open backup** on the real estate page operate only
+on the property ledger. Neither format is encrypted.
+
+1. Stop the server before making a full file copy. Save the private database
+   and the matching `work/` tree together in a protected off-device location.
+   The database alone cannot restore the original Markdown and attachments.
+2. Before recovery, preserve a separate copy of the current private directory.
+   Restore the chosen database as `database/assistant.sqlite` and the matching
+   work files into a separate private folder.
+3. Start the server against that folder with `--data`. Check application
+   counts, report links and property balances before resuming edits.
+   If a tracker hash conflict appears, compare the tracker and database
+   before deciding which changes to import.
+
+A new private Git repository needs its own ignore rules for `database/` and
+`backups/`. The public repository's ignore rules do not extend to siblings.
+
+## Troubleshooting
+
+| Symptom | Action |
+|---|---|
+| The work register is read-only | Open [the server home](http://127.0.0.1:8765/) instead of a local file. |
+| Port 8765 is already in use | Check whether the task is already running. Alternatively, start with `--port 8766` and use that port in the browser. |
+| A save reports a revision conflict | Reload, review the newer values and reapply only outstanding changes. |
+| A retrieved section fails verification | Run `python3 dashboard/retrieve.py index`, repeat the search and use the fresh hash. |
+| The report page shows older text | Check the Markdown, then use `--render-reports` if you intend to replace existing report HTML. |
+
+## Tests
+
+Install the optional test dependencies and run the suites with fictional data.
+
+```sh
+.venv/bin/python -m pip install -r requirements-dev.txt
+.venv/bin/python -m unittest discover -s dashboard
+.venv/bin/python -m playwright install chromium
+.venv/bin/python dashboard/check_estate.py
+```
+
 ## Initial tracker format
 
 Save a UTF-8 file at `personal/applications/Application_Tracker.md` under your work directory.
-This fictional example is enough for the first build.
+The following fictional example is enough for the first build.
 
 ```markdown
 **Last updated:** 2025-01-03

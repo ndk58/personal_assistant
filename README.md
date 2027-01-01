@@ -1,80 +1,54 @@
 # Personal Assistant
 
-A VS Code workspace template for using GitHub Copilot on personal tasks while
-keeping private data separate from the assistant's source repository.
+Run a local dashboard for job applications, company research and rental properties. The assistant also includes reusable GitHub Copilot agents and skills. You can use the dashboard independently of Copilot.
 
-## Workspace structure
+## Quick start
 
-The repository and personal data are kept in separate sibling directories:
+From the repository root on Linux or macOS, use Python 3.10 or later with SQLite FTS5 support.
 
-```text
-/workspaces
-├── personal_assistant/  # This repository
-└── personal_data/       # Private, task-specific data
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python dashboard/server.py --data ../personal_data
 ```
 
-The dev container binds `personal_data` into the development environment at
-`/workspaces/personal_data`. The included VS Code workspace also exposes it as
-a `personal_data` folder, making private data available without adding it to
-the assistant repository.
+Open [the dashboard](http://127.0.0.1:8765/). Stop the server with Ctrl+C. A new private directory starts empty. If you have an existing application tracker, read the [migration guide](dashboard/README.md#work-records-and-local-retrieval) before first launch.
 
-## Getting started
+The server listens on the local loopback interface and has no login. Use it on a trusted machine and keep port 8765 private. Anyone with access to that local service can view and change records.
 
-1. Open this repository in VS Code.
-2. Choose **Dev Containers: Reopen in Container** when prompted.
-3. Open `personal_assistant.code-workspace` to view both folders together.
+## What you can do
 
-The expected private-data location is the sibling repository or directory
-`../personal_data`. Add task files, notes, and configuration to that directory;
-use the files in `personal_assistant` for reusable instructions, agents, skills,
-and workspace configuration.
+| Section | Features |
+|---|---|
+| Work applications | Record submissions, update statuses, view a calendar and search company briefings. Recording a submission does not contact an employer. |
+| Company research | Review employee ratings, business outlook, pay evidence and interview questions. |
+| Real estate | Track properties, rent changes, partial payments and expenses. Review monthly cash flow by currency. |
+| Freelance work and private appointments | Menu placeholders for future features. |
 
-## Repository layout
+## Workspace layout
+
+The [VS Code workspace](personal_assistant.code-workspace) opens three sibling directories. Only the first directory contains the shared engine.
 
 ```text
-personal_assistant/
-├── .devcontainer/
-│   └── devcontainer.json        # Container and personal_data bind mount
-├── .github/
-│   ├── agents/                  # Custom Copilot agents
-│   └── skills/                  # Repository skills
-└── personal_assistant.code-workspace
-                                # VS Code multi-root workspace
+workspaces/
+├── personal_assistant/   Public code, templates, documentation and tests
+├── personal_data/        Private database, Markdown, exports and backups
+└── creative_cafe/        Independent creative projects
 ```
 
-## Customization
+For the [Dev Container](.devcontainer/devcontainer.json), create both sibling directories before reopening the repository in the container. Empty directories are sufficient. The container mounts them under `/workspaces`, installs Python dependencies and document tools, and forwards port 8765. Open `personal_assistant.code-workspace` and choose **Tasks → Run Task → Start personal dashboard**. Skip the terminal launch if the task is already running.
 
-- Add repository-specific agent instructions under `.github/agents/`.
-- Add reusable, task-oriented guidance under `.github/skills/`.
-- Adjust the bind mount or VS Code folders in
-  `.devcontainer/devcontainer.json` and
-  `personal_assistant.code-workspace`.
+For a standalone terminal installation, `--data` can point to another private directory outside the shared repository. The creative workspace is optional for that installation. Some skills assume the default container paths.
 
-## Included skills
+## How the pieces fit together
 
-- **Base** — repository-wide coding guidance and public-repository privacy rules.
-- **Markdown to PDF** — converts Markdown documents to PDF with Pandoc or
-  WeasyPrint.
-- **Application tracker** — provides guarded workflow instructions for updating
-  a private application tracker stored under `personal_data`. The tracker itself
-  is not stored in this public repository.
-- **Job fit** — compares vacancies with private CV evidence and
-  the latest private search filters. It checks eligibility and scores each role
-  independently. Dot leads and reviews are logged privately unless marked
-  as examples or excluded from recording.
-- **Company research** — uses public employer research guidance and reads
-  candidate-specific private data only from `personal_data/work/personal`.
+- [FastAPI server](dashboard/server.py) serves the local pages and validates write requests with the work and property modules.
+- SQLite stores application records, company metadata, property accounts and a private full-text index. Markdown holds detailed research and notes.
+- [The builder](dashboard/build.py) produces the private dashboard from reusable templates. Open the server URL for editing. Static files are useful for reading work reports.
+- [Local retrieval](dashboard/README.md#agent-workflow) ranks matching sections and verifies their SHA-256 hashes against the source files.
 
-## Privacy
+See the [dashboard guide](dashboard/README.md) for storage, backups, imports, report formats, testing and troubleshooting. See [agents](.github/agents/README.md) for the base agent and [skills](.github/skills/README.md) for task-specific workflows.
 
-Keep secrets, credentials, and sensitive personal records out of this
-repository. Store them in `personal_data`, and verify ignore and sharing rules
-before committing or publishing workspace changes.
+## Keep private data separate
 
-This repository is public. Do not commit personal names, contact details,
-employment or application records, résumés, interview notes, salary information,
-meeting links, credentials, tokens, private keys, or other sensitive data.
-Personal and task-specific information must remain under `personal_data`.
-## Personal assistant dashboard
-
-[Run the local dashboard](dashboard/README.md) with a welcome menu for work applications, freelance work, real estate and appointments. Start the **Start personal dashboard** task in VS Code and open [the local assistant](http://127.0.0.1:8765/). SQLite stores work and property records and indexes private Markdown for local retrieval. The templates and builder live here. The generated dashboard stays in the private work directory.
+Never commit personal records, generated dashboards, query results, database snapshots or credentials here. Use fictional examples in tests and documentation. A sibling directory has its own Git rules. Check its permissions, ignore patterns and remotes separately. Keep a private backup of both SQLite and the Markdown source files.
