@@ -29,7 +29,20 @@ def position_flags(entry, folder):
     return '<span class="location">' + ' '.join(flags) + '</span>'
 
 
-def company_badge(entry, folder):
+def outlook_dot(report, url, name):
+    colors = {'Positive': '#158655', 'Mixed': '#df9200',
+              'Negative': '#cb3232', 'Insufficient evidence': '#788798'}
+    section = report.read_text().partition('id="group-outlook"')[2].split('<h2', 1)[0]
+    if not section:
+        return ''
+    text = re.sub(r'<[^>]+>', ' ', section)
+    status = next((key for key in colors if key in text), 'Insufficient evidence')
+    label = f'{escape(name)} · Group outlook · {status}'
+    return (f'<a class="outlook" href="{url}#group-outlook" style="color:{colors[status]}" '
+            f'aria-label="{label}" title="{label}"></a>')
+
+
+def company_badge(entry, folder, report, url):
     rating = entry.get('rating')
     label = 'No verified Kununu or Glassdoor rating'
     value = '—'
@@ -42,9 +55,16 @@ def company_badge(entry, folder):
                  f'{rating["scope"]} · Checked {rating["checked"]}')
         value = (f'<img src="{platform.lower()}.png" alt="{platform}" '
                  f'width="16" height="16">{score:.1f}')
+    if rating:
+        badge = (f'<a class="rating" href="{escape(rating["url"])}" target="_blank" '
+                 f'rel="noopener noreferrer" aria-label="{escape(entry["name"])} · '
+                 f'{escape(label)} · Opens in a new tab" title="{escape(label)}">{value}</a>')
+    else:
+        badge = f'<span class="rating" title="{label}">{value}</span>'
+    dot = outlook_dot(report, url, entry['name'])
     return (f'<span class="company-badge">{position_flags(entry, folder)}'
-            f'<span class="rating" role="img" aria-label="{escape(label)}" '
-            f'title="{escape(label)}">{value}</span></span>')
+            f'<span class="rating-row">{badge}{dot}</span></span>')
+
 
 
 def refresh(work):
@@ -75,9 +95,9 @@ def refresh(work):
             companies.append(entry)
         url = '../../../' + quote(report.relative_to(work).as_posix())
         entry['briefingFile'] = url
-        cards.append(f'<a data-company="{escape(entry["slug"])}" href="{url}">'
-                     f'{company_badge(entry, folder)}<strong>{escape(entry["name"])}</strong>'
-                     f'<time datetime="{stamp}">{stamp:%d %b %Y}</time></a>')
+        cards.append(f'<div data-company="{escape(entry["slug"])}">'
+                     f'{company_badge(entry, folder, report, url)}<a class="briefing" href="{url}"><strong>{escape(entry["name"])}</strong>'
+                     f'<time datetime="{stamp}">{stamp:%d %b %Y}</time></a></div>')
     if not cards:
         raise ValueError('No company reports found')
     start, end = '<!-- reports:start -->', '<!-- reports:end -->'
