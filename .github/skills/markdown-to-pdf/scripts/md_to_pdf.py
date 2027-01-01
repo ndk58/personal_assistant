@@ -111,6 +111,58 @@ def markdown_to_html(markdown):
     return "\n".join(chunks)
 
 
+# Numbered manuscript headings carry layout semantics. Mark rendered headings
+# so quoted text, code examples and ordinary navigation links stay untouched.
+PAGE_TITLE = re.compile(r"^(?:Page|Pagina)\s+\d+\b", re.IGNORECASE)
+HEADING = re.compile(r'^<h([1-6])([^>]*)>(.*?)</h\1>', re.MULTILINE | re.DOTALL)
+BOOK_STYLE = """
+    @page { margin: 16mm 18mm; }
+    th, td { padding: 1.5px 6px; }
+    h2 { margin-bottom: .45em; }
+    h3, h4, h5, h6 { margin: .55em 0 .25em; font-size: 1.08em; }
+    body { font-size: 10pt; line-height: 1.2; }
+    p, ul, ol, blockquote { margin-top: .32em; margin-bottom: .32em; }
+    .page-start { page-break-before: always; break-before: page; margin-top: 0; }
+    body > .page-start:first-child { page-break-before: auto; break-before: auto; }
+"""
+
+
+def paginate(body):
+    """Start numbered pages and their following back matter on fresh sheets."""
+    page_level = None
+
+    def mark(match):
+        nonlocal page_level
+        level, attrs, content = match.groups()
+        title = html.unescape(re.sub(r"<[^>]+>", "", content)).strip()
+        if PAGE_TITLE.match(title):
+            page_level = int(level)
+        elif page_level is None or int(level) > page_level:
+            return match.group()
+        if 'class="' in attrs:
+            attrs = attrs.replace('class="', 'class="page-start ', 1)
+        else:
+            attrs += ' class="page-start"'
+        return f'<h{level}{attrs}>{content}</h{level}>'
+
+    return HEADING.sub(mark, body)
+
+
+def book_html(source, pandoc):
+    if not re.search(r"^#{1,6}[ \t]+(?:Page|Pagina)[ \t]+\d+\b", source, re.I | re.M):
+        return None
+    if pandoc:
+        result = subprocess.run(
+            [pandoc, "--from=gfm-raw_html", "--to=html5", "--wrap=none"],
+            input=source, capture_output=True, text=True, encoding="utf-8",
+        )
+        body = result.stdout if result.returncode == 0 else markdown_to_html(source)
+    else:
+        body = markdown_to_html(source)
+    marked = paginate(body)
+    return marked if marked != body else None
+
+
 def run(command, description):
     try:
         subprocess.run(command, check=True)
@@ -125,7 +177,8 @@ def convert(input_path, output_path):
     source = input_path.read_text(encoding="utf-8")
     pandoc = shutil.which("pandoc")
 
-    if pandoc:
+    book = book_html(source, pandoc)
+    if pandoc and book is None:
         try:
             result = subprocess.run(
                 [pandoc, str(input_path), "--standalone", "--to=pdf", "--output", str(output_path)],
@@ -138,7 +191,11 @@ def convert(input_path, output_path):
         except OSError:
             pass
 
-    html_text = HTML_TEMPLATE.format(title=html.escape(input_path.stem), body=markdown_to_html(source))
+    html_text = HTML_TEMPLATE.format(title=html.escape(input_path.stem), body=book or markdown_to_html(source))
+    if book:
+        html_text = html_text.replace("</style>", BOOK_STYLE + "</style>", 1)
+        base = html.escape(input_path.parent.as_uri() + "/")
+        html_text = html_text.replace("<head>", f'<head><base href="{base}">', 1)
 
     with tempfile.TemporaryDirectory(prefix="md-to-pdf-") as temp_dir:
         html_path = Path(temp_dir) / "document.html"
@@ -157,6 +214,10 @@ def convert(input_path, output_path):
                     f"{browser_name} PDF conversion",
                 ):
                     return
+
+        if not importlib.util.find_spec("weasyprint") and shutil.which("weasyprint"):
+            if run(["weasyprint", str(html_path), str(output_path)], "WeasyPrint"):
+                return
 
         if importlib.util.find_spec("weasyprint"):
             try:
